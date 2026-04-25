@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mule xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:apikit="http://www.mulesoft.org/schema/mule/mule-apikit" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core" xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd http://www.mulesoft.org/schema/mule/mule-apikit http://www.mulesoft.org/schema/mule/mule-apikit/current/mule-apikit.xsd http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd ">
+    <http:listener-config name="employee-registration-sys-pai-httpListenerConfig">
+        <http:listener-connection host="0.0.0.0" port="8081" />
+    </http:listener-config>
+    <apikit:config name="employee-registration-sys-pai-config" api="employee-registration-sys-pai.raml" outboundHeadersMapName="outboundHeaders" httpStatusVarName="httpStatus" />
+    <flow name="employee-registration-sys-pai-main">
+        <http:listener config-ref="employee-registration-sys-pai-httpListenerConfig" path="/api/*">
+            <http:response statusCode="#[vars.httpStatus default 200]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:response>
+            <http:error-response statusCode="#[vars.httpStatus default 500]">
+                <http:headers><![CDATA[#[vars.outboundHeaders default {}]]]></http:headers>
+            </http:error-response>
+        </http:listener>
+        <apikit:router config-ref="employee-registration-sys-pai-config" />
+        <error-handler ref="globalErrorhandler">
+            
+        </error-handler>
+    </flow>
+    <flow name="get:\employee:employee-registration-sys-pai-config">
+        <logger level="INFO" doc:name="Flow Start Logger" doc:id="c61b5b6c-9652-4ebc-b414-4833d0a6d37c" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"message": "Flow Start Logger",&#10;	"methods": "Get",&#10;	"applicationName": app.name,&#10;	"flowName": flow.name,&#10;	"correlationid": correlationId,&#10;	"timeStamp": now()&#10;}]'/>
+		<set-variable value="#[attributes.queryParams.email]" doc:name="email" doc:id="d58db28d-934c-4bf6-b71a-3273df51cc93" variableName="Email"/>
+		<logger level="INFO" doc:name="Log Query Pararms" doc:id="b6b59f47-d93c-442f-9966-678a6a8e0a8c" message="#[vars.Email]"/>
+		<flow-ref doc:name="Refering get-employee-by-email" doc:id="1fc20e88-e296-4198-a804-784ded22dc99" name="get-employee-by-email"/>
+		<logger level="INFO" doc:name="Flow End Logger" doc:id="8df65625-d441-4d72-9ef7-334ead3bef22" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"message": "Flow End Logger",&#10;	"method": "Get",&#10;	"applicationName": app.name,&#10;	"flowName": flow.name,&#10;	"correlationid": correlationId,&#10;	"timeStamp": now()&#10;}]'/>
+    </flow>
+    <flow name="post:\employee:application\json:employee-registration-sys-pai-config">
+        <logger level="INFO" doc:name="Flow Start Logger" doc:id="ae8728f8-6031-4a49-a65a-8b4be319b068" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"message": "Flow Start Logger",&#10;	"methods": "Get",&#10;	"applicationName": app.name,&#10;	"flowName": flow.name,&#10;	"correlationid": correlationId,&#10;	"timeStamp": now()&#10;}]' />
+		<ee:transform doc:name="Transform Message">
+            <ee:message>
+                <ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+            </ee:message>
+        </ee:transform>
+		<logger level="INFO" doc:name="Log The Request Payload" doc:id="94430687-5311-4ba6-8216-d5856d3bc447" message="#[payload]"/>
+		<flow-ref doc:name="Refering  post-employee" doc:id="dd72a225-fccd-4feb-b572-117ec3174c6e" name="post-employee"/>
+		<logger level="INFO" doc:name="Flow End Logger" doc:id="83d7fc31-4edd-47eb-b691-879169d90e2a" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"message": "Flow End Logger",&#10;	"method": "Get",&#10;	"applicationName": app.name,&#10;	"flowName": flow.name,&#10;	"correlationid": correlationId,&#10;	"timeStamp": now()&#10;}]' />
+    </flow>
+</mule>

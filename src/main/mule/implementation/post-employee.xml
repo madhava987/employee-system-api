@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd">
+	<sub-flow name="post-employee" doc:id="0a612c77-fc5a-45bb-9d42-42cf75b76d3e" >
+		<logger level="INFO" doc:name="Flow Start Logger" doc:id="e167fd28-faa2-4426-814d-3ecf6ed4bf7c" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"message": "Flow Start Logger",&#10;	"methods": "Get",&#10;	"applicationName": app.name,&#10;	"flowName": flow.name,&#10;	"correlationid": correlationId,&#10;	"timeStamp": now()&#10;}]' />
+		<ee:transform doc:name="Transform Message" doc:id="fb7c8c68-1f49-49c6-a5f2-55723600f1e3" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Before Insert Operation" doc:id="2b792d7b-dcee-434b-a38f-0b0a63c63dac" message="Before Insert Operation"/>
+		<snowflake:insert doc:name="Insert" doc:id="91e418b1-fc60-4d02-ac26-c97fa7b5f1d5" config-ref="Snowflake_Config">
+			<snowflake:sql ><![CDATA[insert into emp_details(first_name,last_name,email,status)
+values(:first_name,:last_name,:email,:status)]]></snowflake:sql>
+			<snowflake:input-parameters ><![CDATA[#[{
+	"first_name": payload.first_name,
+	"last_name": payload.last_name,
+	"email": payload.email,
+	"status": payload.status
+	
+}]]]></snowflake:input-parameters>
+		</snowflake:insert>
+		<logger level="INFO" doc:name="After Insert Operation1" doc:id="f625ed83-6b5f-4752-a4e3-c3c831d245da" message="After Insert Operation" />
+		<choice doc:name="Choice" doc:id="bd6b70ff-cd76-468b-a716-40b75bcac90e" >
+			<when expression="#[payload.affectedRows == 1]">
+				<ee:transform doc:name="Transform Message" doc:id="043b9947-3788-4bb6-875c-b4aa816c31a5">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+{
+	"message": "record Created Successfully"
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+				<logger level="INFO" doc:name="Logger" doc:id="788ca69a-c7a3-47c1-aa9d-10bd60df6553" message="record Created Successfully"/>
+			</when>
+			<otherwise >
+				<raise-error doc:name="Raise error" doc:id="a730b8ca-b5a8-4f06-8ee5-d14e30683d46" type="BUSINESS:BAD_REQUEST" description="Employee is not Created!"/>
+			</otherwise>
+		</choice>
+	</sub-flow>
+</mule>
