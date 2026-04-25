@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:snowflake="http://www.mulesoft.org/schema/mule/snowflake" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns="http://www.mulesoft.org/schema/mule/core"
+	xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/snowflake http://www.mulesoft.org/schema/mule/snowflake/current/mule-snowflake.xsd">
+	<snowflake:snowflake-config name="Snowflake_Config" doc:name="Snowflake Config" doc:id="173dba68-3f61-4fb9-8c5a-391147cb1f07" >
+		<snowflake:snowflake-connection accountName="ew83353.central-india.azure" warehouse="COMPUTE_WH" database="employee" schema="emp" user="Training" password="Training@12345678" role="ACCOUNTADMIN" />
+	</snowflake:snowflake-config>
+	<ee:object-store-caching-strategy name="Caching_Strategy" doc:name="Caching Strategy" doc:id="a7eeb22e-2017-4024-912b-f5a152c2f76f" />
+	<ee:object-store-caching-strategy name="Caching_Strategy1" doc:name="Caching Strategy" doc:id="ba9fa34e-0c47-4436-bee7-42538bc01d60" keyGenerationExpression="#[vars.Email]" />
+	<sub-flow name="get-employee-by-email" doc:id="75f4e512-c884-4d6e-bca2-a3a91302d797" >
+		<logger level="WARN" doc:name="Flow Start Logger" doc:id="9bfb011d-8835-40da-893f-44eb4276cbc4" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"message": "Flow Start Logger",&#10;	"method": "Get",&#10;	"applicationName": app.name,&#10;	"flowName": flow.name,&#10;	"correlationid": correlationId,&#10;	"timeStamp": now()&#10;}]'/>
+		<logger level="INFO" doc:name="Check if The email exists" doc:id="01e0701c-3807-4a80-b83a-c017b4028877" message='#["Check if The email exists in the database or Not"]' />
+		<ee:cache doc:name="Cache" doc:id="f9429982-0c30-451a-ae48-bfdaf1cd26a1" cachingStrategy-ref="Caching_Strategy1">
+			<logger level="INFO" doc:name="Logger" doc:id="042da209-1daf-472b-ad2b-03a098f5052e" message="inside cache"/>
+			<snowflake:select doc:name="Select" doc:id="4007dc74-e5bd-4313-bcc3-8630b872c901" config-ref="Snowflake_Config">
+				<snowflake:sql><![CDATA[select * from emp_details where email =:email]]></snowflake:sql>
+				<snowflake:input-parameters><![CDATA[#[{
+	"email": vars.Email
+}]]]></snowflake:input-parameters>
+			</snowflake:select>
+		</ee:cache>
+		<logger level="INFO" doc:name="After Snowflake Select Operation" doc:id="caa89958-6343-4e79-a2a8-dac8fbceb999" message="After Snowflake Select Operation"/>
+		<ee:transform doc:name="Transform Message" doc:id="23434363-5400-4754-85f4-c78c29521179">
+				<ee:message>
+					<ee:set-payload><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+				</ee:message>
+			</ee:transform>
+		<choice doc:name="Choice" doc:id="22fbbe7f-040e-4238-b0c9-4286b7c723f1" >
+			<when expression="#[isEmpty(payload) == false]">
+				<ee:transform doc:name="Transform Message" doc:id="ecae30ad-0f86-4feb-bc65-27bf6fb18740" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+				<logger level="INFO" doc:name="Snowflake Response Payload" doc:id="a81d8c99-4ab5-4e1d-b2c3-30793463e835" message="Snowflake Response Payload : #[payload]" />
+			</when>
+			<otherwise >
+				<raise-error doc:name="Raise error" doc:id="c9d966ae-be0d-4f7c-9562-0dd95b30a602" type="BUSINESS:NOT_FOUND" description="Email not found in database. Can you Please check give correct email"/>
+				<logger level="INFO" doc:name="Logger" doc:id="92bb6358-1872-4909-9968-76d2b3f7905d" message='#["Email not found in database. Can you Please check give correct email"]'/>
+			</otherwise>
+		</choice>
+		<logger level="INFO" doc:name="Flow End logger" doc:id="ba9d2783-2309-4c0f-8754-09cb4ff099be" message='#[%dw 2.0&#10;output application/json&#10;---&#10;{&#10;	"message": "Flow End Logger",&#10;	"method": "Get",&#10;	"applicationName": app.name,&#10;	"flowName": flow.name,&#10;	"correlationid": correlationId,&#10;	"timeStamp": now()&#10;}]'/>
+	</sub-flow>
+</mule>

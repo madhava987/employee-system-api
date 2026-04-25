@@ -1,0 +1,82 @@
+#%RAML 1.0
+title: employee-registration-sys-pai
+protocols:
+  - HTTP
+  - HTTPS
+
+/employee:
+  post:
+    description: This method is used to create new employee
+    body:
+      application/json:
+        example:
+          {
+            "first_name": "raju",
+            "last_name": "s",
+            "email": "raju@gmail.com",
+            "status": "Active"
+          }
+        type: object
+        properties:
+          first_name:
+            type: string
+            required: true
+          last_name:
+            type: string
+            required: false
+          email:
+            type: string
+            required: true
+          status:
+            type: string
+            required: false
+    responses:
+      200:
+        body:
+          application/json:
+            example:
+              {
+                "status": "Success",
+                "message": "Employee Created Successfully",
+                "statuscode": 200
+              }
+
+      400:
+        body:
+          application/json:
+            example:
+              {
+                "status": "Failure",
+                "message": "Bad Request",
+                "statuscode": 400
+              }    
+
+  get:
+    description: This method is used to fetch the employee deatils based on email
+    queryParameters:
+      email:
+        type: string 
+        required: true
+    responses:
+      200:
+        body:
+          application/json:
+            example:
+              {
+                "first_name": "raju",
+                "last_name": "s",
+                "email": "raju@gmail.com",
+                "status": "Active"
+              }
+      400:
+        body:
+          application/json:
+            example:
+              {
+                "status": "Failure",
+                "message": "Bad Request",
+                "statuscode": 400
+              }  
+
+        
+      
